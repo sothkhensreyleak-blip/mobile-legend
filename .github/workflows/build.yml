@@ -1,0 +1,56 @@
+name: Build LEMON iOS Simulator
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build LEMON Simulator App
+    runs-on: macos-15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Verify project files
+        run: |
+          test -f LEMON.xcodeproj/project.pbxproj
+          test -f LEMON/LEMONApp.swift
+          test -f LEMON/ContentView.swift
+
+      - name: Build for iOS Simulator
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project LEMON.xcodeproj \
+            -scheme LEMON \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package simulator app
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Debug-iphonesimulator/LEMON.app"
+          test -d "$APP_PATH"
+          mkdir -p build/output
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/output/LEMON-iOS-Simulator.zip
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LEMON-iOS-Simulator
+          path: build/output/LEMON-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
