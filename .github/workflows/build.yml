@@ -1,0 +1,25 @@
+name: Build LEMON iOS Simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild \
+            -project LEMON.xcodeproj \
+            -scheme LEMON \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Upload simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: LEMON-iOS-Simulator-App
+          path: build/Build/Products/Debug-iphonesimulator/LEMON.app
