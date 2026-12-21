@@ -1,4 +1,5 @@
-name: Build LEMON iOS IPA (Unsigned)
+
+name: Build LEMON iOS IPA
 
 on:
   workflow_dispatch:
@@ -7,54 +8,41 @@ on:
       - main
       - master
 
-permissions:
-  contents: read
-
 jobs:
-  build-ipa:
-    name: Build unsigned iOS IPA for AltStore
+  build:
+    name: Build LEMON IPA
     runs-on: macos-15
+
     steps:
-      - name: Checkout source
+      - name: Checkout Source
         uses: actions/checkout@v4
 
-      - name: Show Xcode version
+      - name: Check Xcode
         run: xcodebuild -version
 
-      - name: Verify project files
+      - name: Check Project
         run: |
-          test -f LEMON.xcodeproj/project.pbxproj
+          test -d LEMON.xcodeproj
           test -f LEMON/LEMONApp.swift
           test -f LEMON/ContentView.swift
 
-      - name: Build for physical iPhone (unsigned)
+      - name: Build iPhone App
         run: |
           set -o pipefail
-          xcodebuild \\
-            -project LEMON.xcodeproj \\
-            -scheme LEMON \\
-            -sdk iphoneos \\
-            -configuration Release \\
-            -destination 'generic/platform=iOS' \\
-            -derivedDataPath build/DerivedData \\
-            CODE_SIGNING_ALLOWED=NO \\
-            build
+          xcodebuild -project LEMON.xcodeproj -scheme LEMON -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
 
-      - name: Package unsigned IPA
+      - name: Package IPA
         run: |
-          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/LEMON.app"
-          test -d "$APP_PATH"
-          mkdir -p build/ipa/Payload
-          ditto "$APP_PATH" build/ipa/Payload/LEMON.app
-          cd build/ipa
-          /usr/bin/zip -qry ../../LEMON-unsigned.ipa Payload
-          cd ../..
-          test -s LEMON-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/LEMON.app build/Payload/
+          cd build
+          ditto -c -k --sequesterRsrc --keepParent Payload LEMON-unsigned.ipa
+          test -f LEMON-unsigned.ipa
 
-      - name: Upload IPA artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: LEMON-Unsigned-IPA
-          path: LEMON-unsigned.ipa
+          path: build/LEMON-unsigned.ipa
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
